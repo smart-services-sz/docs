@@ -1,0 +1,336 @@
+@startuml clases-sistema
+
+skinparam classAttributeIconSize 0
+skinparam classFontStyle bold
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 60
+skinparam packageStyle rectangle
+
+' ═══════════════════════════════════════════
+' GATEWAY
+' ═══════════════════════════════════════════
+package "gateway" {
+
+  class AppModule_GW <<Module>> {
+  }
+
+  class InboundModule <<Module>> {
+  }
+
+  class InboundController {
+    + handleInbound(dto: InboundMessageDto): Promise<void>
+  }
+
+  class InboundService {
+    - natsClient: ClientProxy
+    - redisService: RedisService
+    + handleInbound(dto: InboundMessageDto): Promise<void>
+    - sanitizePayload(dto): SanitizedPayload
+    - checkIdempotency(id: string): Promise<boolean>
+    - scheduleDebounce(contactKey: string): void
+    - consolidateAndDispatch(contactKey: string): Promise<void>
+    - emitChannelResponse(contactKey: string, msg: string): void
+  }
+
+  class RedisService_GW <<Singleton>> {
+    - client: Redis
+    + get(key: string): Promise<string | null>
+    + set(key: string, value: string, ttl?: number): Promise<void>
+    + del(key: string): Promise<void>
+  }
+
+  class InboundMessageDto {
+    + channel: string
+    + channelIdentity: ChannelIdentityDto
+    + externalMessageId: string
+    + messageText: string
+    + responseWindow: ResponseWindowDto
+  }
+
+}
+
+' ═══════════════════════════════════════════
+' MS-AI
+' ═══════════════════════════════════════════
+package "ms-ai" {
+
+  class AppModule_AI <<Module>> {
+  }
+
+  class AiProcessModule <<Module>> {
+  }
+
+  class AiProcessController {
+    + processInboundMessage(payload): Promise<AiResponse>
+  }
+
+  class AiProcessService {
+    - redisService: RedisService
+    - natsClient: ClientProxy
+    - aiInterpreter: AiInterpreterService
+    + processInboundMessage(payload): Promise<AiResponse>
+    - getOrCreateState(contactKey: string): Promise<ConversationState>
+    - saveState(contactKey: string, state: ConversationState): Promise<void>
+    - isWithinServiceArea(geocode: GeocodeResult): boolean
+    - makeMensaje(origen: string, texto: string): MensajeEntry
+    - appendAsistente(state: ConversationState, texto: string): void
+  }
+
+  class AiInterpreterService {
+    - openai: OpenAI
+    + interpret(mensajes: MensajeEntry[], state: ConversationState): Promise<InterpretResult>
+    - normalizeCategoria(raw: string): ClaimCategoria
+    - normalizePrioridad(raw: string): ClaimPrioridad
+  }
+
+  class RedisService_AI <<Singleton>> {
+    - client: Redis
+    + get(key: string): Promise<string | null>
+    + set(key: string, value: string, ttl?: number): Promise<void>
+    + del(key: string): Promise<void>
+  }
+
+  class ConversationState {
+    + contactKey: string
+    + phase: string
+    + greeted: boolean
+    + correo?: string
+    + dni?: string
+    + problema?: string
+    + direccion?: string
+    + categoria?: ClaimCategoria
+    + prioridad?: ClaimPrioridad
+    + mensajes?: MensajeEntry[]
+    + updatedAt: string
+  }
+
+  class MensajeEntry {
+    + origen: string
+    + texto: string
+    + creadoEn: string
+  }
+
+  class InterpretResult {
+    + phase: string
+    + respuesta: string
+    + correo?: string
+    + dni?: string
+    + problema?: string
+    + direccion?: string
+    + categoria?: ClaimCategoria
+    + prioridad?: ClaimPrioridad
+  }
+
+}
+
+' ═══════════════════════════════════════════
+' MS-GEO
+' ═══════════════════════════════════════════
+package "ms-geo" {
+
+  class AppModule_GEO <<Module>> {
+  }
+
+  class GeoModule <<Module>> {
+  }
+
+  class GeoController {
+    + geocodeAddress(payload: GeocodeRequestDto): Promise<GeocodeResult>
+  }
+
+  class GeoService {
+    - httpService: HttpService
+    + geocodeAddress(address: string): Promise<GeocodeResult>
+    - extractAddressComponents(components: any[]): AddressComponents
+  }
+
+  class GeocodeResult {
+    + lat: number
+    + lng: number
+    + formattedAddress: string
+    + addressComponents: AddressComponents
+  }
+
+  class AddressComponents {
+    + country: string
+    + adminArea: string
+    + locality: string
+  }
+
+}
+
+' ═══════════════════════════════════════════
+' MS-RECLAMOS
+' ═══════════════════════════════════════════
+package "ms-reclamos" {
+
+  class AppModule_RC <<Module>> {
+  }
+
+  class ReclamosModule <<Module>> {
+  }
+
+  class ReclamosController {
+    + create(payload: CreateReclamoDto): Promise<ReclamoResponseDto>
+  }
+
+  class ReclamosService {
+    - prisma: PrismaService
+    + create(payload: CreateReclamoDto): Promise<ReclamoResponseDto>
+  }
+
+  class PrismaModule <<Module>> {
+  }
+
+  class PrismaClient {
+    + reclamo: ReclamoDelegate
+    + mensajeHistorial: MensajeHistorialDelegate
+    + $transaction(fn): Promise<T>
+  }
+
+  class PrismaService <<Singleton>> {
+    + $connect(): Promise<void>
+    + $disconnect(): Promise<void>
+  }
+
+  interface OnModuleInit {
+    + onModuleInit(): Promise<void>
+  }
+
+  interface OnModuleDestroy {
+    + onModuleDestroy(): Promise<void>
+  }
+
+  class CreateReclamoDto {
+    + correlationId: string
+    + contactKey: string
+    + canal: string
+    + correo?: string
+    + dni?: string
+    + problema: string
+    + direccion: string
+    + lat: number
+    + lng: number
+    + categoria: string
+    + prioridad: string
+    + mensajes?: MensajeHistorialDto[]
+  }
+
+  class MensajeHistorialDto {
+    + origen: string
+    + texto: string
+    + creadoEn?: string
+    + metadata?: object
+  }
+
+  class ReclamoResponseDto {
+    + id: string
+    + correlationId: string
+    + reclamoId: string
+    + status: string
+    + createdAt: string
+    + data: object
+  }
+
+}
+
+' ═══════════════════════════════════════════
+' INFRAESTRUCTURA COMPARTIDA
+' ═══════════════════════════════════════════
+package "infraestructura" {
+  database "Redis" as Redis
+  database "PostgreSQL" as Postgres
+  cloud "OpenAI API\n(gpt-4o-mini)" as OpenAI
+  cloud "Google Geocoding\nAPI" as GoogleMaps
+  queue "NATS\nMessage Bus" as NATS
+}
+
+' ─────────────────────────────────────────────────────────
+' RELACIONES INTERNAS — GATEWAY
+' ─────────────────────────────────────────────────────────
+AppModule_GW *-- InboundModule : contiene
+AppModule_GW *-- RedisService_GW : contiene (global)
+
+InboundModule *-- InboundController : contiene
+InboundModule *-- InboundService : contiene
+
+InboundController --> InboundService : usa
+InboundController ..> InboundMessageDto : recibe
+InboundService ..> InboundMessageDto : procesa
+InboundService --> RedisService_GW : usa
+
+' ─────────────────────────────────────────────────────────
+' RELACIONES INTERNAS — MS-AI
+' ─────────────────────────────────────────────────────────
+AppModule_AI *-- AiProcessModule : contiene
+AppModule_AI *-- RedisService_AI : contiene (global)
+
+AiProcessModule *-- AiProcessController : contiene
+AiProcessModule *-- AiProcessService : contiene
+AiProcessModule *-- AiInterpreterService : contiene
+
+AiProcessController --> AiProcessService : usa
+AiProcessService --> AiInterpreterService : usa
+AiProcessService --> RedisService_AI : usa
+AiProcessService o-- ConversationState : gestiona
+ConversationState *-- MensajeEntry : contiene
+AiInterpreterService ..> InterpretResult : produce
+
+' ─────────────────────────────────────────────────────────
+' RELACIONES INTERNAS — MS-GEO
+' ─────────────────────────────────────────────────────────
+AppModule_GEO *-- GeoModule : contiene
+GeoModule *-- GeoController : contiene
+GeoModule *-- GeoService : contiene
+
+GeoController --> GeoService : usa
+GeoService ..> GeocodeResult : produce
+GeocodeResult *-- AddressComponents : contiene
+
+' ─────────────────────────────────────────────────────────
+' RELACIONES INTERNAS — MS-RECLAMOS
+' ─────────────────────────────────────────────────────────
+AppModule_RC *-- ReclamosModule : contiene
+ReclamosModule *-- ReclamosController : contiene
+ReclamosModule *-- ReclamosService : contiene
+ReclamosModule *-- PrismaModule : importa
+
+PrismaModule *-- PrismaService : provee
+
+' Herencia: PrismaService extiende PrismaClient
+PrismaClient <|-- PrismaService : extends
+
+' Realización de interfaces NestJS
+OnModuleInit <|.. PrismaService : implements
+OnModuleDestroy <|.. PrismaService : implements
+
+ReclamosController --> ReclamosService : usa
+ReclamosService --> PrismaService : usa
+ReclamosController ..> CreateReclamoDto : recibe
+ReclamosService ..> CreateReclamoDto : procesa
+ReclamosService ..> ReclamoResponseDto : produce
+CreateReclamoDto *-- MensajeHistorialDto : contiene
+
+' ─────────────────────────────────────────────────────────
+' RELACIONES CROSS-SERVICIO (comunicación NATS)
+' ─────────────────────────────────────────────────────────
+InboundService ..> NATS : publica\nai.process-inbound-message
+NATS ..> AiProcessController : entrega mensaje
+
+AiProcessService ..> NATS : request\ngeo.geocode-address
+NATS ..> GeoController : entrega mensaje
+
+AiProcessService ..> NATS : request\nreclamos.create
+NATS ..> ReclamosController : entrega mensaje
+
+' ─────────────────────────────────────────────────────────
+' RELACIONES CON INFRAESTRUCTURA
+' ─────────────────────────────────────────────────────────
+RedisService_GW ..> Redis : idempotencia\n+ debounce
+RedisService_AI ..> Redis : conversation state
+AiInterpreterService ..> OpenAI : GPT-4o-mini
+GeoService ..> GoogleMaps : geocoding
+PrismaService ..> Postgres : persistence
+
+@enduml
