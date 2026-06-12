@@ -33,6 +33,11 @@ rectangle "SmartService — Sistema de Reclamos" {
   usecase "Reintentar con\ndirección corregida" as UC9
   usecase "Consultar estado\ndel reclamo" as UC10
   usecase "Gestionar reclamos\nen el sistema" as UC11
+  usecase "Solicitar aclaración\nde datos" as UC12
+  usecase "Adjuntar evidencia\n(foto/video)" as UC13
+  usecase "Derivar a operador\nhumano" as UC14
+  usecase "Notificar por\ncanal alternativo" as UC15
+  usecase "Marcar prioridad\ncrítica" as UC16
 
 }
 
@@ -42,37 +47,35 @@ ciudadano --> UC3
 ciudadano --> UC8
 ciudadano --> UC9
 ciudadano --> UC10
+ciudadano --> UC13
 
 ' Asociaciones Administrador
 admin --> UC11
+admin --> UC14
 
-' Include: UC1 siempre incluye UC2
+' INCLUDE (obligatorios en el flujo core de creación de reclamo)
 UC1 ..> UC2 : <<include>>
-
-' Include: Proveer datos siempre incluye clasificación por IA
+UC2 ..> UC3 : <<include>>
 UC3 ..> UC6 : <<include>>
-
-' Include: Clasificar siempre incluye geocodificar
 UC6 ..> UC5 : <<include>>
-
-' Include: Geocodificar incluye validar zona
 UC5 ..> UC4 : <<include>>
-
-' Include: Cuando datos son completos y zona válida, siempre crea el reclamo
 UC4 ..> UC7 : <<include>>
-
-' Include: Crear reclamo siempre incluye emitir confirmación
 UC7 ..> UC8 : <<include>>
 
-' Extend: Solo se extiende si la zona es inválida
-UC9 ..|> UC4 : <<extend>>\ncondición: zona fuera de área
-
-' Extend: Consultar estado es opcional, extiende el ciclo de vida
-UC10 ..|> UC7 : <<extend>>\ncondición: reclamo existente
+' EXTEND (comportamientos opcionales o condicionales)
+UC9 ..> UC4 : <<extend>>\ncondición: zona fuera de área
+UC12 ..> UC3 : <<extend>>\ncondición: datos incompletos o ambiguos
+UC13 ..> UC3 : <<extend>>\ncondición: ciudadano aporta evidencia adicional
+UC14 ..> UC7 : <<extend>>\ncondición: reglas de negocio solicitan revisión humana
+UC15 ..> UC8 : <<extend>>\ncondición: canal primario no disponible
+UC16 ..> UC6 : <<extend>>\ncondición: palabras clave de riesgo/urgencia
+UC10 ..> UC7 : <<extend>>\ncondición: reclamo existente
 
 ' Actores de sistema
 ia --> UC6
 ia --> UC2
+ia --> UC12
+ia --> UC16
 geo --> UC5
 
 @enduml
@@ -106,6 +109,11 @@ geo --> UC5
 | UC9 | Reintentar con dirección corregida | Si la zona no es válida, el ciudadano puede proporcionar una nueva dirección |
 | UC10 | Consultar estado del reclamo | Caso de uso futuro: el ciudadano puede consultar el estado de su reclamo |
 | UC11 | Gestionar reclamos | El administrador puede ver, filtrar y resolver reclamos en el backoffice |
+| UC12 | Solicitar aclaración de datos | El asistente pide precisión cuando faltan datos obligatorios o hay ambigüedad |
+| UC13 | Adjuntar evidencia (foto/video) | El ciudadano agrega evidencia visual opcional para mejorar la trazabilidad |
+| UC14 | Derivar a operador humano | Un operador interviene cuando el caso requiere validación manual |
+| UC15 | Notificar por canal alternativo | Si falla el canal principal, se envía confirmación por otro canal disponible |
+| UC16 | Marcar prioridad crítica | El sistema eleva prioridad automáticamente por términos de urgencia |
 
 ---
 
@@ -114,10 +122,24 @@ geo --> UC5
 | Relación | Tipo | Descripción |
 |---|---|---|
 | UC1 → UC2 | `<<include>>` | Todo mensaje siempre inicia o retoma una conversación |
+| UC2 → UC3 | `<<include>>` | Para avanzar en la conversación siempre se deben capturar datos del reclamo |
 | UC3 → UC6 | `<<include>>` | Los datos provistos siempre son interpretados y clasificados por la IA |
 | UC6 → UC5 | `<<include>>` | La clasificación siempre requiere geocodificar la dirección |
 | UC5 → UC4 | `<<include>>` | La geocodificación siempre es seguida por la validación de zona |
 | UC4 → UC7 | `<<include>>` | Si la zona es válida, siempre se crea el reclamo |
 | UC7 → UC8 | `<<include>>` | Crear el reclamo siempre genera una confirmación al ciudadano |
 | UC9 → UC4 | `<<extend>>` | Solo se activa cuando la zona es inválida (dirección fuera del área de servicio) |
+| UC12 → UC3 | `<<extend>>` | Se activa si faltan datos o hay inconsistencias en lo informado |
+| UC13 → UC3 | `<<extend>>` | El ciudadano puede agregar evidencia opcional durante la carga de datos |
+| UC14 → UC7 | `<<extend>>` | Se activa si el caso requiere revisión manual antes de cierre operativo |
+| UC15 → UC8 | `<<extend>>` | Se activa solo si falla la notificación por el canal principal |
+| UC16 → UC6 | `<<extend>>` | Se activa cuando la IA detecta patrones de urgencia o riesgo |
 | UC10 → UC7 | `<<extend>>` | Solo se activa si existe un reclamo previo creado |
+
+---
+
+## Validación de Requisito
+
+- Relaciones `<<include>>`: **7**
+- Relaciones `<<extend>>`: **7**
+- Caso de uso core cubierto: **UC7 - Crear reclamo persistido**
