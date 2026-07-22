@@ -13,9 +13,11 @@ El flujo inicia cuando el responsable de área selecciona reclamos geolocalizado
 ```plantuml id="2n39mw"
 @startuml robustez_asignacion_rutas
 
+left to right direction
 skinparam linetype ortho
-skinparam nodesep 70
-skinparam ranksep 80
+skinparam nodesep 120
+skinparam ranksep 130
+skinparam padding 12
 
 title Diagrama de Robustez - CR-02 Asignación de Rutas Optimizadas
 
@@ -23,9 +25,9 @@ title Diagrama de Robustez - CR-02 Asignación de Rutas Optimizadas
 ' ACTORES
 ' ======================================================
 
-actor ResponsableArea
-actor AgenteOperativo
-actor Cuadrilla
+actor "ResponsableArea" as ActorResponsableArea
+actor "AgenteOperativo" as ActorAgenteOperativo
+actor "Cuadrilla" as ActorCuadrilla
 
 ' ======================================================
 ' FRONTERAS / BOUNDARIES
@@ -62,9 +64,13 @@ package "Entidades del dominio" {
   entity Reclamo
   entity UbicacionGeografica
   entity AreaMunicipal
-  entity ResponsableAreaEntidad
-  entity AgenteOperativoEntidad
-  entity CuadrillaEntidad
+  entity ZonaCobertura
+  entity ReglaAsignacionArea
+  entity ResponsableArea
+  entity JornadaOperativa
+  entity RecursoOperativo
+  entity AgenteOperativo
+  entity Cuadrilla
   entity RutaTrabajo
   entity PuntoRuta
   entity IntervencionOperativa
@@ -74,15 +80,53 @@ package "Entidades del dominio" {
 }
 
 ' ======================================================
+' GUÍAS DE DISTRIBUCIÓN (SIN SEMÁNTICA)
+' ======================================================
+
+ActorResponsableArea -[hidden]-> ActorAgenteOperativo
+ActorAgenteOperativo -[hidden]-> ActorCuadrilla
+
+VistaSeleccionReclamos -[hidden]-> VistaGeneracionRuta
+VistaGeneracionRuta -[hidden]-> VistaRutaAsignada
+VistaRutaAsignada -[hidden]-> VistaActualizacionIntervencion
+VistaActualizacionIntervencion -[hidden]-> VistaEvidenciaResolucion
+
+SeleccionarReclamos -[hidden]-> GenerarRutaOptimizada
+GenerarRutaOptimizada -[hidden]-> AsignarRuta
+AsignarRuta -[hidden]-> ConsultarRutaAsignada
+ConsultarRutaAsignada -[hidden]-> ActualizarReclamoDesdeRecorrido
+ActualizarReclamoDesdeRecorrido -[hidden]-> RegistrarIntervencionOperativa
+RegistrarIntervencionOperativa -[hidden]-> AdjuntarEvidenciaResolucion
+AdjuntarEvidenciaResolucion -[hidden]-> RegistrarHistorialAccion
+
+Reclamo -[hidden]-> UbicacionGeografica
+UbicacionGeografica -[hidden]-> AreaMunicipal
+AreaMunicipal -[hidden]-> ZonaCobertura
+ZonaCobertura -[hidden]-> ReglaAsignacionArea
+ReglaAsignacionArea -[hidden]-> ResponsableArea
+ResponsableArea -[hidden]-> JornadaOperativa
+JornadaOperativa -[hidden]-> RecursoOperativo
+RecursoOperativo -[hidden]-> AgenteOperativo
+AgenteOperativo -[hidden]-> Cuadrilla
+Cuadrilla -[hidden]-> RutaTrabajo
+RutaTrabajo -[hidden]-> PuntoRuta
+PuntoRuta -[hidden]-> IntervencionOperativa
+IntervencionOperativa -[hidden]-> EvidenciaResolucion
+EvidenciaResolucion -[hidden]-> HistorialAccion
+HistorialAccion -[hidden]-> ServicioRutas
+
+' ======================================================
 ' FLUJO PRINCIPAL: SELECCIÓN DE RECLAMOS
 ' ======================================================
 
-ResponsableArea --> VistaSeleccionReclamos : selecciona reclamos para recorrido
+ActorResponsableArea --> VistaSeleccionReclamos : selecciona reclamos para recorrido
 
 VistaSeleccionReclamos --> SeleccionarReclamos : seleccionar reclamos
 SeleccionarReclamos --> AreaMunicipal : filtrar por área responsable
 SeleccionarReclamos --> Reclamo : obtener reclamos pendientes
 SeleccionarReclamos --> UbicacionGeografica : verificar ubicación válida
+SeleccionarReclamos --> ZonaCobertura : validar cobertura geográfica
+SeleccionarReclamos --> ReglaAsignacionArea : validar cupos y prioridad por categoría
 SeleccionarReclamos --> VistaGeneracionRuta : mostrar selección confirmada
 
 ' ======================================================
@@ -90,6 +134,7 @@ SeleccionarReclamos --> VistaGeneracionRuta : mostrar selección confirmada
 ' ======================================================
 
 VistaGeneracionRuta --> GenerarRutaOptimizada : generar ruta optimizada
+GenerarRutaOptimizada --> JornadaOperativa : crear/actualizar jornada de planificación
 GenerarRutaOptimizada --> Reclamo : tomar reclamos seleccionados
 GenerarRutaOptimizada --> UbicacionGeografica : tomar coordenadas
 GenerarRutaOptimizada --> ServicioRutas : calcular recorrido
@@ -97,10 +142,11 @@ GenerarRutaOptimizada --> RutaTrabajo : crear ruta de trabajo
 GenerarRutaOptimizada --> PuntoRuta : crear puntos ordenados
 
 VistaGeneracionRuta --> AsignarRuta : asignar ruta
-AsignarRuta --> ResponsableAreaEntidad : registrar responsable planificador
+AsignarRuta --> ResponsableArea : registrar responsable planificador
 AsignarRuta --> AreaMunicipal : asociar área
-AsignarRuta --> AgenteOperativoEntidad : asignar agente
-AsignarRuta --> CuadrillaEntidad : asignar cuadrilla
+AsignarRuta --> RecursoOperativo : asignar recurso
+AsignarRuta --> AgenteOperativo : recurso posible
+AsignarRuta --> Cuadrilla : recurso posible
 AsignarRuta --> RutaTrabajo : actualizar estado asignada
 
 AsignarRuta --> VistaRutaAsignada : mostrar ruta asignada
@@ -109,8 +155,8 @@ AsignarRuta --> VistaRutaAsignada : mostrar ruta asignada
 ' FLUJO PRINCIPAL: CONSULTA DE RUTA ASIGNADA
 ' ======================================================
 
-AgenteOperativo --> VistaRutaAsignada : consulta ruta asignada
-Cuadrilla --> VistaRutaAsignada : consulta ruta asignada
+ActorAgenteOperativo --> VistaRutaAsignada : consulta ruta asignada
+ActorCuadrilla --> VistaRutaAsignada : consulta ruta asignada
 
 VistaRutaAsignada --> ConsultarRutaAsignada : consultar ruta asignada
 ConsultarRutaAsignada --> RutaTrabajo : obtener ruta
@@ -129,8 +175,7 @@ ActualizarReclamoDesdeRecorrido --> Reclamo : actualizar estado del reclamo
 ActualizarReclamoDesdeRecorrido --> RegistrarIntervencionOperativa : registrar intervención
 
 RegistrarIntervencionOperativa --> IntervencionOperativa : crear resultado de intervención
-RegistrarIntervencionOperativa --> AgenteOperativoEntidad : asociar agente
-RegistrarIntervencionOperativa --> CuadrillaEntidad : asociar cuadrilla
+RegistrarIntervencionOperativa --> RecursoOperativo : asociar ejecutor
 RegistrarIntervencionOperativa --> Reclamo : vincular reclamo intervenido
 
 RegistrarIntervencionOperativa --> RegistrarHistorialAccion : registrar trazabilidad
@@ -175,7 +220,7 @@ AdjuntarEvidenciaResolucion --> VistaRutaAsignada : volver a ruta asignada
 | Controlador                         | Verbo de origen                    | Responsabilidad                                                       |
 | ----------------------------------- | ---------------------------------- | --------------------------------------------------------------------- |
 | **SeleccionarReclamos**             | seleccionar reclamos               | Obtiene reclamos pendientes y geolocalizados para un recorrido.       |
-| **GenerarRutaOptimizada**           | generar ruta optimizada            | Calcula el recorrido sugerido a partir de los reclamos seleccionados. |
+| **GenerarRutaOptimizada**           | generar ruta optimizada            | Calcula el recorrido sugerido y lo vincula a una jornada operativa.   |
 | **AsignarRuta**                     | asignar ruta                       | Asocia la ruta a un agente operativo o cuadrilla.                     |
 | **ConsultarRutaAsignada**           | consultar ruta asignada            | Recupera la ruta y sus puntos de intervención.                        |
 | **ActualizarReclamoDesdeRecorrido** | actualizar reclamo desde recorrido | Modifica el estado del reclamo según la intervención realizada.       |
@@ -189,10 +234,14 @@ AdjuntarEvidenciaResolucion --> VistaRutaAsignada : volver a ruta asignada
 
 | Entidad                   | Origen              | Participación en el flujo                                               |
 | ------------------------- | ------------------- | ----------------------------------------------------------------------- |
-| **Reclamo**               | Diagrama de dominio | Reclamo pendiente, asignado o en proceso que será incluido en una ruta. |
+| **Reclamo**               | Diagrama de dominio | Reclamo pendiente o en proceso que será incluido en una ruta.            |
 | **UbicacionGeografica**   | Diagrama de dominio | Permite ubicar territorialmente el reclamo y calcular recorridos.       |
 | **AreaMunicipal**         | Diagrama de dominio | Área responsable de los reclamos seleccionados.                         |
+| **ZonaCobertura**         | Diagrama de dominio | Delimita el territorio donde la ruta puede operar.                      |
+| **ReglaAsignacionArea**   | Diagrama de dominio | Aplica cupos y pesos por categoría para la selección diaria.            |
 | **ResponsableArea**       | Diagrama de dominio | Usuario que planifica la ruta de trabajo.                               |
+| **JornadaOperativa**      | Diagrama de dominio | Agrupa rutas generadas en una fecha de planificación.                   |
+| **RecursoOperativo**      | Diagrama de dominio | Recurso ejecutor abstracto al que se asigna la ruta.                    |
 | **AgenteOperativo**       | Diagrama de dominio | Usuario que ejecuta la ruta asignada.                                   |
 | **Cuadrilla**             | Diagrama de dominio | Equipo operativo que puede recibir una ruta.                            |
 | **RutaTrabajo**           | Diagrama de dominio | Recorrido generado para atender reclamos en territorio.                 |
@@ -206,15 +255,15 @@ AdjuntarEvidenciaResolucion --> VistaRutaAsignada : volver a ruta asignada
 
 ### Lectura del diagrama
 
-El **ResponsableArea** ingresa a la **VistaSeleccionReclamos** y selecciona reclamos pendientes o en proceso que cuentan con ubicación geográfica válida. El controlador **SeleccionarReclamos** consulta los reclamos disponibles, verifica su área responsable y valida que posean una **UbicacionGeografica** utilizable para la planificación del recorrido.
+El **ResponsableArea** ingresa a la **VistaSeleccionReclamos** y selecciona reclamos pendientes o en proceso que cuentan con ubicación geográfica válida. El controlador **SeleccionarReclamos** consulta los reclamos disponibles, verifica su **AreaMunicipal**, valida **ZonaCobertura** y aplica **ReglaAsignacionArea** para respetar cupos y priorización.
 
-Luego, desde la **VistaGeneracionRuta**, el controlador **GenerarRutaOptimizada** toma los reclamos seleccionados y sus coordenadas, consulta el **ServicioRutas** y crea una **RutaTrabajo** compuesta por varios **PuntoRuta** ordenados.
+Luego, desde la **VistaGeneracionRuta**, el controlador **GenerarRutaOptimizada** toma los reclamos seleccionados y sus coordenadas, consulta el **ServicioRutas**, crea/actualiza la **JornadaOperativa** y genera una **RutaTrabajo** compuesta por varios **PuntoRuta** ordenados.
 
-Una vez generada la ruta, el controlador **AsignarRuta** la vincula con un **AgenteOperativo** o una **Cuadrilla**, registra el área responsable y actualiza el estado de la ruta como asignada.
+Una vez generada la ruta, el controlador **AsignarRuta** la vincula con un **RecursoOperativo** (que puede ser **AgenteOperativo** o **Cuadrilla**), registra el área responsable y actualiza el estado de la ruta como asignada.
 
 El **AgenteOperativo** o la **Cuadrilla** consulta la ruta mediante la **VistaRutaAsignada**. El controlador **ConsultarRutaAsignada** recupera la **RutaTrabajo**, los **PuntoRuta**, los **Reclamos** asociados y sus ubicaciones.
 
-Durante el recorrido, el usuario accede a la **VistaActualizacionIntervencion**. Allí, el controlador **ActualizarReclamoDesdeRecorrido** identifica el punto visitado y actualiza el estado del **Reclamo**. Luego, **RegistrarIntervencionOperativa** crea una **IntervencionOperativa** con el resultado de la tarea.
+Durante el recorrido, el usuario accede a la **VistaActualizacionIntervencion**. Allí, el controlador **ActualizarReclamoDesdeRecorrido** identifica el punto visitado y actualiza el estado del **Reclamo**. Luego, **RegistrarIntervencionOperativa** crea una **IntervencionOperativa** asociada al **RecursoOperativo** que ejecutó la tarea.
 
 Cada intervención genera un registro mediante **RegistrarHistorialAccion**, permitiendo conservar trazabilidad sobre los cambios realizados. Si corresponde, el usuario accede a la **VistaEvidenciaResolucion** y el controlador **AdjuntarEvidenciaResolucion** guarda una **EvidenciaResolucion** asociada a la intervención.
 

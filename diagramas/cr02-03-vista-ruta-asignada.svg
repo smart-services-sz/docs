@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820">
+  <defs>
+    <style>
+      .title { font: 700 26px Arial, sans-serif; fill: #222; }
+      .subtitle { font: 400 16px Arial, sans-serif; fill: #555; }
+      .label { font: 700 15px Arial, sans-serif; fill: #222; }
+      .text { font: 400 15px Arial, sans-serif; fill: #333; }
+      .small { font: 400 13px Arial, sans-serif; fill: #555; }
+      .box { fill: #fff; stroke: #222; stroke-width: 2; rx: 12; }
+      .soft { fill: #f7f7f7; stroke: #444; stroke-width: 1.5; rx: 10; }
+      .field { fill: #fff; stroke: #555; stroke-width: 1.4; rx: 6; }
+      .button { fill: #efefef; stroke: #222; stroke-width: 1.6; rx: 8; }
+    </style>
+  </defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="60" y="55" class="title">VistaRutaAsignada</text>
+  <text x="60" y="82" class="subtitle">Frontera para consulta operativa de la ruta asignada</text>
+
+  <rect x="100" y="120" width="560" height="640" class="box"/>
+  <text x="135" y="165" class="label">Ruta activa: RUTA-3481</text>
+
+  <rect x="135" y="190" width="525" height="52" class="soft"/>
+  <text x="155" y="220" class="text">Recurso asignado: Cuadrilla CU-03 | Estado: en_recorrido</text>
+
+  <rect x="135" y="265" width="525" height="255" class="field"/>
+  <text x="155" y="295" class="label">Puntos del recorrido</text>
+  <text x="155" y="330" class="text">1. REC-1201 | Belgrano 240 | pendiente</text>
+  <text x="155" y="360" class="text">2. REC-1202 | San Martin 510 | pendiente</text>
+  <text x="155" y="390" class="text">3. REC-1203 | Rivadavia 98 | pendiente</text>
+  <text x="155" y="430" class="small">Detalle visible para ejecucion en campo</text>
+
+  <rect x="135" y="545" width="240" height="48" class="button"/>
+  <text x="168" y="575" class="label">Consultar ruta asignada</text>
+
+  <rect x="395" y="545" width="265" height="48" class="button"/>
+  <text x="420" y="575" class="label">Actualizar desde recorrido</text>
+
+  <text x="705" y="150" class="label">Datos visibles</text>
+  <rect x="705" y="175" width="410" height="220" class="soft"/>
+  <text x="730" y="210" class="text">- Identificador y estado de ruta</text>
+  <text x="730" y="240" class="text">- Recurso operativo asignado</text>
+  <text x="730" y="270" class="text">- Secuencia de puntos/reclamos</text>
+  <text x="730" y="300" class="text">- Direccion de cada punto</text>
+  <text x="730" y="330" class="text">- Estado operativo por punto</text>
+
+  <text x="705" y="430" class="label">Boundary para robustez</text>
+  <rect x="705" y="455" width="410" height="80" class="soft"/>
+  <text x="730" y="505" class="text">VistaRutaAsignada</text>
+
+  <text x="705" y="590" class="label">Controladores derivados</text>
+  <rect x="705" y="615" width="410" height="110" class="soft"/>
+  <text x="730" y="650" class="text">- consultar ruta asignada</text>
+</svg>

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820">
+  <defs>
+    <style>
+      .title { font: 700 26px Arial, sans-serif; fill: #222; }
+      .subtitle { font: 400 16px Arial, sans-serif; fill: #555; }
+      .label { font: 700 15px Arial, sans-serif; fill: #222; }
+      .text { font: 400 15px Arial, sans-serif; fill: #333; }
+      .small { font: 400 13px Arial, sans-serif; fill: #555; }
+      .box { fill: #fff; stroke: #222; stroke-width: 2; rx: 12; }
+      .soft { fill: #f7f7f7; stroke: #444; stroke-width: 1.5; rx: 10; }
+      .field { fill: #fff; stroke: #555; stroke-width: 1.4; rx: 6; }
+      .button { fill: #efefef; stroke: #222; stroke-width: 1.6; rx: 8; }
+    </style>
+  </defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+
+  <text x="60" y="55" class="title">VistaSeleccionReclamos</text>
+  <text x="60" y="82" class="subtitle">Frontera para seleccionar reclamos geolocalizados elegibles</text>
+
+  <rect x="95" y="120" width="540" height="630" class="box"/>
+  <text x="130" y="165" class="label">Filtro operativo</text>
+
+  <rect x="130" y="190" width="235" height="48" class="field"/>
+  <text x="145" y="220" class="small">Area municipal: Area Norte</text>
+
+  <rect x="390" y="190" width="210" height="48" class="field"/>
+  <text x="405" y="220" class="small">Categoria: Todas</text>
+
+  <rect x="130" y="260" width="470" height="235" class="soft"/>
+  <text x="150" y="290" class="label">Reclamos candidatos</text>
+  <text x="150" y="325" class="text">[ ] REC-1201 | alumbrado | alta | zona Z1</text>
+  <text x="150" y="355" class="text">[ ] REC-1202 | baches_y_pavimento | media | zona Z1</text>
+  <text x="150" y="385" class="text">[ ] REC-1203 | residuos | baja | zona Z2</text>
+  <text x="150" y="430" class="small">Condiciones: ubicacion valida + cobertura vigente</text>
+  <text x="150" y="458" class="small">+ reglas de cupo por categoria</text>
+
+  <rect x="130" y="525" width="225" height="48" class="button"/>
+  <text x="155" y="555" class="label">Seleccionar reclamos</text>
+
+  <rect x="375" y="525" width="225" height="48" class="button"/>
+  <text x="407" y="555" class="label">Continuar a ruta</text>
+
+  <text x="690" y="150" class="label">Datos visibles</text>
+  <rect x="690" y="175" width="430" height="205" class="soft"/>
+  <text x="715" y="210" class="text">- Area municipal y categoria filtrada</text>
+  <text x="715" y="240" class="text">- Lista de reclamos pendientes</text>
+  <text x="715" y="270" class="text">- Zona/cobertura del reclamo</text>
+  <text x="715" y="300" class="text">- Prioridad y categoria</text>
+  <text x="715" y="330" class="text">- Seleccion multiple de reclamos</text>
+
+  <text x="690" y="430" class="label">Boundary para robustez</text>
+  <rect x="690" y="455" width="430" height="80" class="soft"/>
+  <text x="715" y="505" class="text">VistaSeleccionReclamos</text>
+
+  <text x="690" y="590" class="label">Controladores derivados</text>
+  <rect x="690" y="615" width="430" height="110" class="soft"/>
+  <text x="715" y="650" class="text">- seleccionar reclamos</text>
+</svg>

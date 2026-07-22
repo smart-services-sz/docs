@@ -9,7 +9,9 @@ Documentación técnica y de diseño del backend de SmartService, un sistema de 
 | Documento | Descripción |
 |---|---|
 | [Documentación Técnica](./tecnica/README.md) | Arquitectura, flujos, variables de entorno, instrucciones de ejecución |
+| [Diagrama de Arquitectura](./diagramas/arquitectura-microservicios.md) | Vista por capas del stack tecnológico con CR-01 y CR-02 |
 | [Diagrama de Caso de Uso](./diagramas/caso-de-uso.md) | Actores, casos de uso, relaciones `<<include>>` y `<<extend>>` |
+| [Diagrama de Clases - CR-02](./diagramas/clases-asignar-rutas.md) | Diseño de clases técnico para generación de rutas optimizadas |
 | [Diagrama de Dominio](./diagramas/dominio.md) | Entidades del mundo real y sus relaciones |
 | [Diagrama de Robustez](./diagramas/robustez.md) | Flujo de comunicación entre componentes del sistema |
 | [Diagrama de Clases](./diagramas/clases.md) | Módulos, clases y sus relaciones estructurales |

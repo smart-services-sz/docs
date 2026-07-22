@@ -55,6 +55,20 @@ class AreaMunicipal {
   activa : Boolean
 }
 
+class ZonaCobertura {
+  nombre : String
+  minLat : Float
+  maxLat : Float
+  minLng : Float
+  maxLng : Float
+}
+
+class ReglaAsignacionArea {
+  categoria : CategoriaReclamo
+  cupoDiario : Integer
+  pesoPrioridad : Integer
+}
+
 ' ======================================================
 ' ACTORES OPERATIVOS COMO CONCEPTOS DEL DOMINIO
 ' ======================================================
@@ -79,6 +93,16 @@ class Cuadrilla {
   activa : Boolean
 }
 
+abstract class RecursoOperativo {
+  identificador : String
+  activo : Boolean
+}
+
+class JornadaOperativa {
+  fechaPlanificacion : Date
+  estado : EstadoJornada
+}
+
 ' ======================================================
 ' RUTAS OPERATIVAS
 ' ======================================================
@@ -89,6 +113,8 @@ class RutaTrabajo {
   fechaProgramada : DateTime
   estado : EstadoRuta
   criterioOptimizacion : CriterioOptimizacion
+  distanciaTotalEstimadaKm : Float
+  duracionTotalEstimadaMin : Integer
   observacion : String
 }
 
@@ -131,34 +157,41 @@ class ServicioRutas <<servicio externo>> {
 note right of Reclamo
   EstadoReclamo:
   pendiente
-  asignado
   en_proceso
   resuelto
+  rechazado
   cerrado
 
   CategoriaReclamo:
+  agua_y_cloacas
   alumbrado
-  poda
-  obra_publica
-  zanjeo
-  higiene_urbana
+  baches_y_pavimento
+  arbolado
   residuos
-  transito
+  electricidad
+  gas
+  transporte
+  infraestructura
   otros
 
   PrioridadReclamo:
-  baja
-  media
   alta
-  critica
+  media
+  baja
+end note
+
+note bottom of JornadaOperativa
+  EstadoJornada:
+  propuesta
+  confirmada
+  cancelada
 end note
 
 note bottom of RutaTrabajo
   EstadoRuta:
-  planificada
   asignada
   en_recorrido
-  finalizada
+  completada
   cancelada
 
   CriterioOptimizacion:
@@ -198,15 +231,20 @@ end note
 
 Reclamo "1" *-- "1" UbicacionGeografica : posee ubicación
 Reclamo "0..*" --> "1" AreaMunicipal : corresponde a
+AreaMunicipal "1" *-- "1..*" ZonaCobertura : define cobertura
+AreaMunicipal "1" o-- "0..*" ReglaAsignacionArea : aplica reglas
 
-AreaMunicipal "1" --> "0..*" ResponsableArea : tiene responsable
-AreaMunicipal "1" --> "0..*" AgenteOperativo : posee agentes
-AreaMunicipal "1" --> "0..*" Cuadrilla : organiza cuadrillas
+RecursoOperativo <|-- AgenteOperativo
+RecursoOperativo <|-- Cuadrilla
 
-ResponsableArea "1" --> "0..*" RutaTrabajo : planifica
+AreaMunicipal "1" --> "1..*" ResponsableArea : tiene responsables
+AreaMunicipal "1" --> "1..*" RecursoOperativo : coordina recursos
+Cuadrilla "1" o-- "1..*" AgenteOperativo : integra
+
+ResponsableArea "1" --> "0..*" JornadaOperativa : planifica
+JornadaOperativa "1" *-- "0..*" RutaTrabajo : agrupa
 RutaTrabajo "0..*" --> "1" AreaMunicipal : pertenece a
-RutaTrabajo "0..*" --> "0..1" AgenteOperativo : asignada a
-RutaTrabajo "0..*" --> "0..1" Cuadrilla : asignada a
+RutaTrabajo "0..*" --> "0..1" RecursoOperativo : asignada a
 
 RutaTrabajo "1" *-- "1..*" PuntoRuta : contiene
 PuntoRuta "1" --> "1" Reclamo : atiende reclamo
@@ -216,8 +254,7 @@ ServicioRutas "1" ..> "1..*" PuntoRuta : ordena puntos
 
 PuntoRuta "0..1" --> "0..1" IntervencionOperativa : registra intervención
 IntervencionOperativa "1" --> "1" Reclamo : actualiza
-IntervencionOperativa "0..*" --> "1" AgenteOperativo : realizada por
-IntervencionOperativa "0..*" --> "0..1" Cuadrilla : ejecutada por
+IntervencionOperativa "0..*" --> "1" RecursoOperativo : realizada por
 
 IntervencionOperativa "1" *-- "0..*" EvidenciaResolucion : adjunta
 Reclamo "1" *-- "0..*" HistorialAccion : registra historial
@@ -235,7 +272,11 @@ IntervencionOperativa "1" --> "1..*" HistorialAccion : genera
 | **Reclamo**               | Incidencia ya registrada en SmartService. Para formar parte de una ruta debe encontrarse pendiente, asignada o en proceso, y contar con ubicación válida. |
 | **UbicacionGeografica**   | Dirección y coordenadas asociadas al reclamo. Es necesaria para poder incluir el reclamo en una ruta optimizada.                                          |
 | **AreaMunicipal**         | Área responsable de atender los reclamos de determinada categoría o competencia operativa.                                                                |
+| **ZonaCobertura**         | Polígono o caja geográfica de cobertura operativa del área municipal.                                                                                    |
+| **ReglaAsignacionArea**   | Regla operativa del área para distribuir cupos diarios y pesos de prioridad por categoría.                                                               |
 | **ResponsableArea**       | Usuario o responsable municipal que planifica recorridos y selecciona reclamos para una ruta de trabajo.                                                  |
+| **JornadaOperativa**      | Jornada de planificación (por fecha) que agrupa una o más rutas de trabajo.                                                                              |
+| **RecursoOperativo**      | Recurso ejecutor abstracto al que se asigna una ruta: agente individual o cuadrilla.                                                                     |
 | **AgenteOperativo**       | Persona encargada de ejecutar tareas en territorio y actualizar el resultado de la intervención.                                                          |
 | **Cuadrilla**             | Grupo operativo que puede recibir una ruta asignada para resolver reclamos en campo.                                                                      |
 | **RutaTrabajo**           | Recorrido planificado que agrupa reclamos geolocalizados y define una secuencia de atención.                                                              |
@@ -253,12 +294,14 @@ IntervencionOperativa "1" --> "1..*" HistorialAccion : genera
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | **Reclamo - UbicacionGeografica**               | Cada reclamo debe poseer una ubicación válida para poder participar en una ruta optimizada. |
 | **Reclamo - AreaMunicipal**                     | El reclamo corresponde a un área responsable según su categoría o asignación interna.       |
+| **AreaMunicipal - ZonaCobertura**               | El área define su cobertura territorial para determinar elegibilidad de reclamos.            |
+| **AreaMunicipal - ReglaAsignacionArea**         | El área define reglas de cupos y priorización por categoría para la asignación diaria.       |
 | **AreaMunicipal - ResponsableArea**             | Cada área puede tener responsables encargados de planificar recorridos.                     |
-| **AreaMunicipal - AgenteOperativo / Cuadrilla** | El área cuenta con agentes o cuadrillas que ejecutan tareas en territorio.                  |
-| **ResponsableArea - RutaTrabajo**               | El responsable planifica una o más rutas de trabajo.                                        |
+| **AreaMunicipal - RecursoOperativo**            | El área cuenta con recursos operativos (agentes y cuadrillas) para ejecución en campo.      |
+| **ResponsableArea - JornadaOperativa**          | El responsable planifica jornadas, y en cada jornada organiza rutas de trabajo.              |
 | **RutaTrabajo - PuntoRuta**                     | Una ruta se compone de uno o más puntos de atención.                                        |
 | **PuntoRuta - Reclamo**                         | Cada punto de la ruta corresponde a un reclamo concreto.                                    |
-| **RutaTrabajo - AgenteOperativo / Cuadrilla**   | La ruta puede asignarse a un agente individual o a una cuadrilla.                           |
+| **RutaTrabajo - RecursoOperativo**              | La ruta se asigna a un recurso operativo, que puede ser agente individual o cuadrilla.       |
 | **ServicioRutas - RutaTrabajo**                 | El servicio externo asiste en la optimización del recorrido.                                |
 | **PuntoRuta - IntervencionOperativa**           | Cada punto puede registrar una intervención realizada en territorio.                        |
 | **IntervencionOperativa - Reclamo**             | La intervención actualiza el reclamo asociado.                                              |
@@ -269,13 +312,15 @@ IntervencionOperativa "1" --> "1..*" HistorialAccion : genera
 
 ## Lectura conceptual del dominio
 
-El proceso comienza con un conjunto de **Reclamos** previamente registrados. Para poder ser incluidos en una ruta de trabajo, estos reclamos deben contar con una **UbicacionGeografica** válida y pertenecer a un **AreaMunicipal** responsable.
+El proceso comienza con un conjunto de **Reclamos** previamente registrados. Para poder ser incluidos en una ruta de trabajo, estos reclamos deben contar con una **UbicacionGeografica** válida, pertenecer a un **AreaMunicipal** y caer dentro de una **ZonaCobertura** vigente.
 
-El **ResponsableArea** selecciona reclamos pendientes o en proceso y genera una **RutaTrabajo**. Esta ruta se compone de varios **PuntoRuta**, donde cada punto representa un reclamo concreto que debe ser atendido en territorio.
+Cada **AreaMunicipal** opera con **ReglaAsignacionArea** (cupos por categoría y prioridad) que condiciona la selección diaria. El **ResponsableArea** planifica una **JornadaOperativa** y dentro de ella genera una o más **RutaTrabajo**.
+
+Cada ruta se compone de varios **PuntoRuta**, donde cada punto representa un reclamo concreto que debe ser atendido en territorio.
 
 El **ServicioRutas** participa como servicio externo encargado de asistir el ordenamiento del recorrido. A partir de las ubicaciones de los reclamos, el sistema puede sugerir un orden de atención según criterios como cercanía, menor distancia, menor tiempo o prioridad.
 
-Una vez generada, la ruta puede ser asignada a un **AgenteOperativo** o a una **Cuadrilla**. Durante el recorrido, cada reclamo puede recibir una **IntervencionOperativa**, donde se registra si fue resuelto, si requiere nueva visita, si no corresponde o si no pudo resolverse.
+Una vez generada, la ruta se asigna a un **RecursoOperativo** (un **AgenteOperativo** o una **Cuadrilla**). Durante el recorrido, cada reclamo puede recibir una **IntervencionOperativa**, donde se registra si fue resuelto, si requiere nueva visita, si no corresponde o si no pudo resolverse.
 
 Cuando el agente o cuadrilla realiza una intervención, puede adjuntar **EvidenciaResolucion**, como una fotografía o documento que respalde la tarea realizada. Además, cada intervención genera registros en el **HistorialAccion** del reclamo, manteniendo la trazabilidad del proceso.
 
@@ -287,11 +332,11 @@ De esta manera, el dominio representa el ciclo completo de planificación y ejec
 
 | Caso de uso                                                  | Entidades principales involucradas                                                    |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| **CU-005-001 Seleccionar reclamos para recorrido**           | `Reclamo`, `UbicacionGeografica`, `AreaMunicipal`, `ResponsableArea`                  |
-| **CU-005-002 Generar ruta optimizada de trabajo**            | `RutaTrabajo`, `PuntoRuta`, `Reclamo`, `ServicioRutas`, `UbicacionGeografica`         |
-| **CU-005-003 Consultar ruta asignada**                       | `RutaTrabajo`, `PuntoRuta`, `AgenteOperativo`, `Cuadrilla`, `Reclamo`                 |
-| **CU-005-004 Actualizar reclamos desde recorrido operativo** | `IntervencionOperativa`, `Reclamo`, `PuntoRuta`, `AgenteOperativo`, `HistorialAccion` |
-| **CU-005-005 Adjuntar evidencia de resolución**              | `IntervencionOperativa`, `EvidenciaResolucion`, `Reclamo`, `HistorialAccion`          |
+| **CU-005-001 Seleccionar reclamos para recorrido**           | `Reclamo`, `UbicacionGeografica`, `AreaMunicipal`, `ZonaCobertura`, `ReglaAsignacionArea`, `ResponsableArea` |
+| **CU-005-002 Generar ruta optimizada de trabajo**            | `JornadaOperativa`, `RutaTrabajo`, `PuntoRuta`, `Reclamo`, `ServicioRutas`, `UbicacionGeografica`             |
+| **CU-005-003 Consultar ruta asignada**                       | `RutaTrabajo`, `PuntoRuta`, `RecursoOperativo`, `AgenteOperativo`, `Cuadrilla`, `Reclamo`                      |
+| **CU-005-004 Actualizar reclamos desde recorrido operativo** | `IntervencionOperativa`, `RecursoOperativo`, `Reclamo`, `PuntoRuta`, `HistorialAccion`                         |
+| **CU-005-005 Adjuntar evidencia de resolución**              | `IntervencionOperativa`, `EvidenciaResolucion`, `Reclamo`, `HistorialAccion`                                    |
 
 ---
 

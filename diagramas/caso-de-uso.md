@@ -4,6 +4,8 @@
 
 El sistema SmartService permite a ciudadanos reportar reclamos municipales a través de distintos canales (WhatsApp, Web, etc.). Un asistente de IA conduce la conversación, valida la zona geográfica y registra el reclamo en la base de datos.
 
+Además, incorpora el **Requerimiento Core 2** de tesis: **generación de rutas optimizadas** para atención operativa territorial, con selección de reclamos, cálculo de recorrido, consulta de ruta asignada, actualización en campo y adjunto de evidencia.
+
 ---
 
 ## PlantUML
@@ -18,9 +20,15 @@ skinparam actorStyle awesome
 actor "Ciudadano" as ciudadano
 actor "Sistema IA\n(OpenAI)" as ia <<system>>
 actor "Sistema de Geocodificación\n(Google Maps)" as geo <<system>>
-actor "Administrador" as admin
+actor "Sistema de Rutas" as rutas <<system>>
+actor "Administrador Municipal" as admin
+actor "Responsable de Área" as responsable
+actor "Agente Operativo" as agente
+actor "Cuadrilla" as cuadrilla
 
 rectangle "SmartService — Sistema de Reclamos" {
+
+  package "001 - Canales ciudadanos y creación de reclamos (Core 1)" {
 
   usecase "Enviar mensaje\npor canal" as UC1
   usecase "Iniciar conversación\ncon asistente" as UC2
@@ -39,6 +47,16 @@ rectangle "SmartService — Sistema de Reclamos" {
   usecase "Notificar por\ncanal alternativo" as UC15
   usecase "Marcar prioridad\ncrítica" as UC16
 
+  }
+
+  package "005 - Rutas de trabajo y planificación (Core 2)" {
+    usecase "CU-005-001\nSeleccionar reclamos\npara recorrido" as CU5001
+    usecase "CU-005-002\nGenerar ruta optimizada\nde trabajo" as CU5002 <<core>>
+    usecase "CU-005-003\nConsultar ruta\nasignada" as CU5003
+    usecase "CU-005-004\nActualizar reclamos\ndesde recorrido operativo" as CU5004
+    usecase "CU-005-005\nAdjuntar evidencia\nde resolución" as CU5005
+  }
+
 }
 
 ' Asociaciones Ciudadano
@@ -52,6 +70,17 @@ ciudadano --> UC13
 ' Asociaciones Administrador
 admin --> UC11
 admin --> UC14
+
+' Asociaciones Core 2 (rutas)
+responsable --> CU5001
+responsable --> CU5002
+agente --> CU5003
+agente --> CU5004
+agente --> CU5005
+cuadrilla --> CU5003
+cuadrilla --> CU5004
+cuadrilla --> CU5005
+rutas --> CU5002
 
 ' INCLUDE (obligatorios en el flujo core de creación de reclamo)
 UC1 ..> UC2 : <<include>>
@@ -71,12 +100,24 @@ UC15 ..> UC8 : <<extend>>\ncondición: canal primario no disponible
 UC16 ..> UC6 : <<extend>>\ncondición: palabras clave de riesgo/urgencia
 UC10 ..> UC7 : <<extend>>\ncondición: reclamo existente
 
+' INCLUDE / EXTEND (flujo core de generación de rutas optimizadas)
+CU5001 ..> CU5002 : <<include>>\nselección confirmada
+CU5002 ..> CU5003 : <<include>>\nruta disponible para consulta
+CU5004 ..> CU5003 : <<include>>\nrequiere ruta asignada
+CU5005 ..> CU5004 : <<extend>>\nsi hay evidencia de resolución
+
 ' Actores de sistema
 ia --> UC6
 ia --> UC2
 ia --> UC12
 ia --> UC16
 geo --> UC5
+
+note right of CU5002
+Requerimiento Core 2
+identificado en tesis:
+CU-005-002
+end note
 
 @enduml
 ```
@@ -90,7 +131,11 @@ geo --> UC5
 | **Ciudadano** | Primario | Persona que inicia el reclamo a través de un canal (WhatsApp, Web, etc.) |
 | **Sistema IA (OpenAI)** | Secundario | Motor de inteligencia artificial que conduce la conversación y clasifica el reclamo |
 | **Sistema de Geocodificación (Google Maps)** | Secundario | Convierte una dirección textual en coordenadas y componentes geográficos |
-| **Administrador** | Primario | Usuario interno que gestiona los reclamos en el backoffice |
+| **Sistema de Rutas** | Secundario | Servicio que calcula el recorrido optimizado de atención territorial |
+| **Administrador Municipal** | Primario | Usuario interno que gestiona reclamos, usuarios y configuración operativa |
+| **Responsable de Área** | Primario | Usuario que selecciona reclamos y solicita la generación de rutas optimizadas |
+| **Agente Operativo** | Primario | Usuario de campo que consulta rutas y actualiza resultados de intervención |
+| **Cuadrilla** | Primario | Equipo operativo que ejecuta y reporta intervenciones sobre rutas asignadas |
 
 ---
 
@@ -114,6 +159,11 @@ geo --> UC5
 | UC14 | Derivar a operador humano | Un operador interviene cuando el caso requiere validación manual |
 | UC15 | Notificar por canal alternativo | Si falla el canal principal, se envía confirmación por otro canal disponible |
 | UC16 | Marcar prioridad crítica | El sistema eleva prioridad automáticamente por términos de urgencia |
+| CU-005-001 | Seleccionar reclamos para recorrido | El responsable de área selecciona reclamos geolocalizados para conformar una ruta de trabajo |
+| CU-005-002 | Generar ruta optimizada de trabajo | El sistema ordena el recorrido sugerido y genera una ruta operativa optimizada |
+| CU-005-003 | Consultar ruta asignada | Agente operativo o cuadrilla visualizan ruta, orden de intervención y detalle de reclamos |
+| CU-005-004 | Actualizar reclamos desde recorrido operativo | El equipo de campo registra avances, resolución o imposibilidad de intervención |
+| CU-005-005 | Adjuntar evidencia de resolución | Se adjunta evidencia (foto/video/documento) asociada a la intervención realizada |
 
 ---
 
@@ -135,11 +185,17 @@ geo --> UC5
 | UC15 → UC8 | `<<extend>>` | Se activa solo si falla la notificación por el canal principal |
 | UC16 → UC6 | `<<extend>>` | Se activa cuando la IA detecta patrones de urgencia o riesgo |
 | UC10 → UC7 | `<<extend>>` | Solo se activa si existe un reclamo previo creado |
+| CU-005-001 → CU-005-002 | `<<include>>` | Con la selección confirmada de reclamos, se solicita calcular la ruta optimizada |
+| CU-005-002 → CU-005-003 | `<<include>>` | Al generarse la ruta, queda disponible para consulta operativa |
+| CU-005-004 → CU-005-003 | `<<include>>` | Para actualizar un reclamo, primero debe consultarse la ruta asignada |
+| CU-005-005 → CU-005-004 | `<<extend>>` | Se activa cuando la intervención requiere adjuntar evidencia de resolución |
 
 ---
 
 ## Validación de Requisito
 
-- Relaciones `<<include>>`: **7**
-- Relaciones `<<extend>>`: **7**
-- Caso de uso core cubierto: **UC7 - Crear reclamo persistido**
+- Relaciones `<<include>>`: **10**
+- Relaciones `<<extend>>`: **8**
+- Casos de uso core cubiertos:
+  - **Core 1**: UC7 - Crear reclamo persistido
+  - **Core 2**: CU-005-002 - Generar ruta optimizada de trabajo
