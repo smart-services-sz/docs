@@ -152,7 +152,7 @@ end note
 | UC7 | Crear reclamo persistido | Se guarda el reclamo con todo el historial de mensajes en PostgreSQL |
 | UC8 | Recibir confirmación | El ciudadano recibe un mensaje de confirmación con el ID del reclamo |
 | UC9 | Reintentar con dirección corregida | Si la zona no es válida, el ciudadano puede proporcionar una nueva dirección |
-| UC10 | Consultar estado del reclamo | Caso de uso futuro: el ciudadano puede consultar el estado de su reclamo |
+| UC10 | Consultar estado del reclamo | El ciudadano puede consultar por WhatsApp con el código de seguimiento. El bot verifica el número remitente y devuelve solo el estado público del reclamo. |
 | UC11 | Gestionar reclamos | El administrador puede ver, filtrar y resolver reclamos en el backoffice |
 | UC12 | Solicitar aclaración de datos | El asistente pide precisión cuando faltan datos obligatorios o hay ambigüedad |
 | UC13 | Adjuntar evidencia (foto/video) | El ciudadano agrega evidencia visual opcional para mejorar la trazabilidad |
