@@ -62,15 +62,17 @@ SmartService es un sistema backend de microservicios para la gestión de reclamo
 POST /api/inbound/messages
 ```
 
+Este endpoint acepta canales como web o email. Los mensajes de WhatsApp ingresan exclusivamente por `POST /api/webhooks/meta/whatsapp` con una firma válida de Meta.
+
 **Cuerpo del request:**
 ```json
 {
-  "channel": "whatsapp",
+  "channel": "web",
   "channelIdentity": {
     "type": "phone",
     "value": "+5493415551234"
   },
-  "externalMessageId": "wamid-unique-id-001",
+  "externalMessageId": "web-message-001",
   "messageText": "Hola quiero hacer un reclamo",
   "responseWindow": {
     "debounceMs": 2000,
@@ -280,12 +282,13 @@ docker compose ps
 ### 1. El ciudadano envía un mensaje
 
 ```
-POST /api/inbound/messages
-{ channel: "whatsapp", messageText: "Hola quiero hacer un reclamo", ... }
+POST /api/webhooks/meta/whatsapp
+X-Hub-Signature-256: sha256=...
+Body: evento de Meta con el texto "Hola quiero hacer un reclamo"
 ```
 
 ### 2. Gateway procesa el mensaje
-- Valida el DTO con `class-validator`
+- Verifica la firma de Meta y normaliza el mensaje
 - Verifica idempotencia en Redis (clave: `gateway:inbound:{externalMessageId}`)
 - Programa debounce de 2000ms para WhatsApp
 - Al expirar el debounce, despacha a NATS: `ai.process-inbound-message`
